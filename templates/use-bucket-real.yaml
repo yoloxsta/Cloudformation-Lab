@@ -1,0 +1,64 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "Stack that uses imported bucket with real resources"
+
+Resources:
+  # IAM Role that can access the imported bucket
+  S3AccessRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${AWS::StackName}-s3-role"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: S3BucketAccess
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:ListBucket
+                Resource:
+                  - !Sub "arn:aws:s3:::${ImportedBucket}"
+                  - !Sub "arn:aws:s3:::${ImportedBucket}/*"
+
+  # Lambda function that uses the bucket
+  ProcessorFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-processor"
+      Runtime: python3.11
+      Handler: index.handler
+      Role: !GetAtt S3AccessRole.Arn
+      Environment:
+        Variables:
+          BUCKET_NAME: !ImportValue "myapp-dev-DataBucketName"
+      Code:
+        ZipFile: |
+          import os
+          import boto3
+          
+          def handler(event, context):
+              bucket = os.environ['BUCKET_NAME']
+              s3 = boto3.client('s3')
+              # List objects in bucket
+              response = s3.list_objects_v2(Bucket=bucket)
+              return {
+                  'statusCode': 200,
+                  'body': f"Bucket: {bucket}, Objects: {len(response.get('Contents', []))}"
+              }
+
+Outputs:
+  ImportedDataBucket:
+    Description: "Data bucket imported from myapp-dev"
+    Value: !ImportValue "myapp-dev-DataBucketName"
+
+  LambdaFunctionName:
+    Description: "Lambda function name"
+    Value: !Ref ProcessorFunction

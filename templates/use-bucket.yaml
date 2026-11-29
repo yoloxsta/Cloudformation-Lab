@@ -1,0 +1,16 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "Stack that imports bucket from myapp-dev"
+
+Resources:
+  # Dummy resource - CloudFormation requires at least one
+  NullResource:
+    Type: AWS::CloudFormation::WaitConditionHandle
+
+Outputs:
+  ImportedDataBucket:
+    Description: "Data bucket imported from myapp-dev"
+    Value: !ImportValue "myapp-dev-DataBucketName"
+
+  ImportedVersionedBucket:
+    Description: "Versioned bucket imported from myapp-dev"
+    Value: !ImportValue "myapp-dev-VersionedBucketName"
