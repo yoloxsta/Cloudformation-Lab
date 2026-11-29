@@ -1,0 +1,3 @@
+Parameters:
+  Environment: prod
+  BucketNamePrefix: myapp-prod

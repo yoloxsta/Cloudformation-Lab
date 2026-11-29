@@ -180,17 +180,110 @@ Outputs:
     Value: !GetAtt MyBucket.Arn
 ```
 
-### Deploy Template
+---
+
+## Deploying Templates
+
+### Method 1: Deploy with Command Line Parameters (Recommended for Simple Cases)
 
 ```bash
-# Deploy
+# Deploy with inline parameters
 aws cloudformation deploy \
   --stack-name my-first-stack \
-  --template-file template.yaml \
-  --parameter-overrides BucketName=my-unique-bucket-12345
+  --template-file templates/basic-s3.yaml \
+  --parameter-overrides Environment=dev BucketNamePrefix=myapp \
+  --profile music
 
 # Verify
-aws cloudformation describe-stacks --stack-name my-first-stack
+aws cloudformation describe-stacks --stack-name my-first-stack --profile music
+```
+
+### Method 2: Deploy with JSON Parameter File (Recommended for Multiple Environments)
+
+**Step 1: Create Parameter File**
+
+Create `parameters/dev.json`:
+
+```json
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "dev"
+  },
+  {
+    "ParameterKey": "BucketNamePrefix",
+    "ParameterValue": "myapp-dev"
+  }
+]
+```
+
+Create `parameters/prod.json`:
+
+```json
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "BucketNamePrefix",
+    "ParameterValue": "myapp-prod"
+  }
+]
+```
+
+**Step 2: Deploy with Parameter File**
+
+```bash
+# Deploy dev environment
+aws cloudformation deploy \
+  --stack-name myapp-dev \
+  --template-file templates/basic-s3.yaml \
+  --parameter-overrides file://parameters/dev.json \
+  --profile music
+
+# Deploy prod environment
+aws cloudformation deploy \
+  --stack-name myapp-prod \
+  --template-file templates/basic-s3.yaml \
+  --parameter-overrides file://parameters/prod.json \
+  --profile music
+```
+
+### Important: YAML vs JSON Parameter Files
+
+| Format | AWS CLI Support | Notes |
+|--------|-----------------|-------|
+| YAML (`.yaml`) | ❌ Not supported by `deploy` command | Use for documentation only |
+| JSON (`.json`) | ✅ Supported | Use for actual deployment |
+
+**Why JSON?** The `aws cloudformation deploy` command only accepts JSON format for parameter files. YAML parameter files are useful for documentation but cannot be directly used with the CLI.
+
+### Parameter File Structure
+
+```json
+[
+  {
+    "ParameterKey": "ParameterName",
+    "ParameterValue": "value"
+  }
+]
+```
+
+### Quick Reference
+
+```bash
+# Method 1: Inline parameters (simple)
+aws cloudformation deploy \
+  --stack-name my-stack \
+  --template-file templates/basic-s3.yaml \
+  --parameter-overrides Environment=dev BucketNamePrefix=myapp
+
+# Method 2: JSON parameter file (multiple environments)
+aws cloudformation deploy \
+  --stack-name my-stack \
+  --template-file templates/basic-s3.yaml \
+  --parameter-overrides file://parameters/dev.json
 ```
 
 ---
