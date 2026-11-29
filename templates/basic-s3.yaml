@@ -1,0 +1,75 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "Lab 1 - Basic S3 Bucket Stack"
+
+Parameters:
+  Environment:
+    Type: String
+    Default: "dev"
+    AllowedValues:
+      - "dev"
+      - "staging"
+      - "prod"
+    Description: "Deployment environment"
+
+  BucketNamePrefix:
+    Type: String
+    Default: "myapp"
+    Description: "Prefix for the bucket name"
+    MinLength: 3
+    MaxLength: 20
+
+Resources:
+  # S3 Bucket
+  DataBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${BucketNamePrefix}-${Environment}-${AWS::AccountId}-data"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: ManagedBy
+          Value: CloudFormation
+        - Key: StackName
+          Value: !Ref "AWS::StackName"
+
+  # Versioned Bucket
+  VersionedBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${BucketNamePrefix}-${Environment}-${AWS::AccountId}-versioned"
+      VersioningConfiguration:
+        Status: Enabled
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: ManagedBy
+          Value: CloudFormation
+
+Outputs:
+  DataBucketName:
+    Description: "Name of the data bucket"
+    Value: !Ref DataBucket
+    Export:
+      Name: !Sub "${AWS::StackName}-DataBucketName"
+
+  DataBucketArn:
+    Description: "ARN of the data bucket"
+    Value: !GetAtt DataBucket.Arn
+
+  VersionedBucketName:
+    Description: "Name of the versioned bucket"
+    Value: !Ref VersionedBucket
+
+  VersionedBucketArn:
+    Description: "ARN of the versioned bucket"
+    Value: !GetAtt VersionedBucket.Arn
