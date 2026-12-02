@@ -2,7 +2,6 @@
 ## From Beginner to Pro
 
 ---
-
 ## Overview
 
 This comprehensive learning guide takes you from CloudFormation basics to advanced enterprise patterns. Each module builds on the previous, with hands-on labs to practice what you learn.
